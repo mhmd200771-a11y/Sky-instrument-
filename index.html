@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sky Piano Simulator</title>
+    <style>
+        body { 
+            margin: 0; 
+            height: 100vh; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            background: #1a1a1a; 
+            font-family: sans-serif;
+            touch-action: manipulation;
+        }
+        .grid { 
+            display: grid; 
+            grid-template-columns: repeat(5, 1fr); 
+            gap: 15px; 
+            padding: 20px;
+        }
+        .note { 
+            width: 70px; 
+            height: 70px; 
+            background: rgba(255, 255, 255, 0.2); 
+            border: 2px solid rgba(255, 255, 255, 0.5); 
+            border-radius: 12px; 
+            cursor: pointer;
+            transition: transform 0.1s, background 0.1s;
+        }
+        .note:active { 
+            background: rgba(255, 255, 255, 0.8); 
+            transform: scale(0.9); 
+        }
+    </style>
+</head>
+<body>
+
+    <div class="grid" id="pianoGrid"></div>
+
+    <script>
+        const grid = document.getElementById('pianoGrid');
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        // ترددات 15 نوتة (Scale: C Major) تبدأ من Do متوسط وتصعد
+        const frequencies = [
+            261.63, 293.66, 329.63, 349.23, 392.00, // الصف الأول
+            440.00, 493.88, 523.25, 587.33, 659.25, // الصف الثاني
+            698.46, 783.99, 880.00, 987.77, 1046.50 // الصف الثالث
+        ];
+
+        frequencies.forEach(freq => {
+            const btn = document.createElement('div');
+            btn.className = 'note';
+            // نستخدم pointerdown حتى يشتغل عالموبايل والحاسبة سريع
+            btn.onpointerdown = (e) => {
+                e.preventDefault();
+                playSkyTone(freq);
+            };
+            grid.appendChild(btn);
+        });
+
+        function playSkyTone(freq) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'sine'; // صوت ناعم يشبه أجواء اللعبة
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+            gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.8);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.8);
+        }
+
+        // تفعيل الصوت للمتصفحات اللي تطلب تفاعل مستخدم أولاً
+        window.addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>
